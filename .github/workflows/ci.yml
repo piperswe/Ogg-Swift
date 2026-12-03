@@ -11,7 +11,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 16.4 for Swift 6.1
+        if: runner.os == 'macOS'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer" >> "$GITHUB_ENV"
       - uses: swift-actions/setup-swift@v2
+        if: runner.os == 'Linux'
         with:
           swift-version: "6.1"
       - run: swift test
