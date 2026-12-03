@@ -59,9 +59,29 @@ public final class OggSync {
         return true
     }
 
+    private static func firstCaptureByte(in bytes: [UInt8], from start: Int) -> Int {
+        let captureByte = PageFields.capturePattern[0]
+        var index = start
+        let end = bytes.count
+        if end - index >= 32 {
+            let needle = SIMD16<UInt8>(repeating: captureByte)
+            while index <= end - 16 {
+                let block = SIMD16(
+                    bytes[index], bytes[index &+ 1], bytes[index &+ 2], bytes[index &+ 3],
+                    bytes[index &+ 4], bytes[index &+ 5], bytes[index &+ 6], bytes[index &+ 7],
+                    bytes[index &+ 8], bytes[index &+ 9], bytes[index &+ 10], bytes[index &+ 11],
+                    bytes[index &+ 12], bytes[index &+ 13], bytes[index &+ 14], bytes[index &+ 15]
+                )
+                if any(block .== needle) { break }
+                index &+= 16
+            }
+        }
+        return bytes[index...].firstIndex(of: captureByte) ?? end
+    }
+
     private func skip() -> OggPageSeekResult {
         let start = readOffset
-        readOffset = data[(start + 1)...].firstIndex(of: PageFields.capturePattern[0]) ?? data.endIndex
+        readOffset = Self.firstCaptureByte(in: data, from: start + 1)
         headerBytes = 0
         bodyBytes = 0
         return .skipped(readOffset - start)
@@ -76,7 +96,7 @@ public final class OggSync {
             let length = 27 + Int(data[readOffset + 26])
             guard available >= length else { return .needMoreData }
             headerBytes = length
-            bodyBytes = data[(readOffset + 27)..<(readOffset + length)].reduce(0) { $0 + Int($1) }
+            bodyBytes = PageFields.bodyLength(data, segments: (readOffset + 27)..<(readOffset + length))
         }
 
         let length = headerBytes + bodyBytes

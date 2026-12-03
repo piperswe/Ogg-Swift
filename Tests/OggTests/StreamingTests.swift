@@ -84,6 +84,33 @@ final class StreamingTests: XCTestCase {
         XCTAssertNil(OggPage(header: good.header, body: []))
     }
 
+    func testRecaptureAndLargeSegmentTablesAcrossVectorBoundaries() throws {
+        var prefix = [UInt8](repeating: 0, count: 50)
+        prefix[16] = 79
+        prefix[33] = 79
+
+        for segments in [63, 64, 65, 255] {
+            let count = segments * 255 - (segments == 255 ? 0 : 1)
+            let encoder = OggStreamEncoder(serialNumber: 7)
+            XCTAssertTrue(encoder.submit(OggPacket([UInt8](repeating: 7, count: count), isEnd: true)))
+            let page = try XCTUnwrap(encoder.nextPage())
+            XCTAssertEqual(page.header.count, 27 + segments)
+            XCTAssertEqual(page.body.count, count)
+            XCTAssertEqual(OggPage(header: page.header, body: page.body), page)
+            XCTAssertNil(OggPage(header: page.header, body: Array(page.body.dropLast())))
+
+            let sync = OggSync()
+            XCTAssertTrue(sync.append(prefix + page.bytes.dropLast()))
+            XCTAssertEqual(sync.seekPage(), .skipped(16))
+            XCTAssertEqual(sync.seekPage(), .skipped(17))
+            XCTAssertEqual(sync.seekPage(), .skipped(17))
+            XCTAssertEqual(sync.seekPage(), .needMoreData)
+            XCTAssertTrue(sync.append(page.body.suffix(1)))
+            XCTAssertEqual(sync.seekPage(), .page(page))
+            XCTAssertEqual(sync.seekPage(), .needMoreData)
+        }
+    }
+
     func testDroppedMiddleOfPacketAndGapPeek() throws {
         let encoder = OggStreamEncoder(serialNumber: 8)
         let decoder = OggStreamDecoder(serialNumber: 8)

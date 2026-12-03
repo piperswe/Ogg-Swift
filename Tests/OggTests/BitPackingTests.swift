@@ -77,6 +77,20 @@ final class BitPackingTests: XCTestCase {
         }
     }
 
+    func testBatchedCopyPreservesPartialWordSnapshot() {
+        let source = (0..<24).map { UInt8($0 ^ 0xA5) }
+        for order in OggBitOrder.allCases {
+            let writer = OggBitWriter(order: order)
+            XCTAssertTrue(writer.copy(source, bits: 63))
+            let snapshot = writer.bytes
+
+            XCTAssertTrue(writer.copy(source, bits: 149))
+            verifyCopy(writer, source, widths: [63, 149], order: order)
+            let mask: UInt8 = order == .leastSignificantFirst ? 0x7F : 0xFE
+            XCTAssertEqual(snapshot, Array(source.prefix(7)) + [source[7] & mask])
+        }
+    }
+
     private func verifyCopy(_ writer: OggBitWriter, _ source: [UInt8], widths: [Int], order: OggBitOrder) {
         let total = widths.reduce(0, +)
         XCTAssertEqual(writer.byteCount, (total + 7) / 8)
