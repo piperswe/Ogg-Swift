@@ -1,0 +1,23 @@
+.github/workflows/ci.yml
+  s_c723ebf547191e::t_a95296b79a8138 14-16,18
+Tests/Integration/parity.sh
+  s_c723ebf547191e::t_b734f2e0d824c3 25-29
+Tests/Integration/simulators.sh
+  s_c723ebf547191e::t_778097fd0eb418 4-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a981267c231a28254a0e3da0219cde102c354d0e",
+  "prompts": {},
+  "sessions": {
+    "s_c723ebf547191e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239a3-91ef-7dc2-98f8-355493ce98cf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
