@@ -137,6 +137,27 @@ final class BitPackingTests: XCTestCase {
         }
     }
 
+    func testTruncateAcrossPackedWordsAndKeepSnapshot() {
+        let input = (0..<24).map { UInt8($0 + 16) }
+        for order in OggBitOrder.allCases {
+            let writer = OggBitWriter(order: order)
+            XCTAssertTrue(writer.copy(input, bits: input.count * 8))
+            let snapshot = writer.bytes
+
+            XCTAssertTrue(writer.truncate(to: 61))
+            let truncated = writer.bytes
+            XCTAssertTrue(writer.write(0x3F, bits: 6))
+            let suffix: [UInt8] = order == .leastSignificantFirst
+                ? [(input[7] & 0x1F) | 0xE0, 0x07]
+                : [(input[7] & 0xF8) | 0x07, 0xE0]
+            XCTAssertEqual(writer.bytes, Array(input.prefix(7)) + suffix)
+            XCTAssertEqual(writer.bitCount, 67)
+            let mask: UInt8 = order == .leastSignificantFirst ? 0x1F : 0xF8
+            XCTAssertEqual(truncated, Array(input.prefix(7)) + [input[7] & mask])
+            XCTAssertEqual(snapshot, input)
+        }
+    }
+
     func testReaderFailureAndReset() {
         for order in OggBitOrder.allCases {
             var reader = OggBitReader([0xFF], order: order)
