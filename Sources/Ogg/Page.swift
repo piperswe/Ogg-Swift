@@ -16,14 +16,21 @@ public struct OggPacket: Equatable, Sendable {
     }
 }
 
-@_spi(Native) public enum PageFields {
-    public static func integer<T: FixedWidthInteger>(_ type: T.Type, _ header: UnsafePointer<UInt8>, at offset: Int) -> T {
-        UnsafeRawPointer(header + offset).loadUnaligned(as: T.self).littleEndian
+enum PageFields {
+    static let capturePattern: [UInt8] = [79, 103, 103, 83]
+
+    static func integer<T: FixedWidthInteger>(_ type: T.Type, _ header: ArraySlice<UInt8>, at offset: Int) -> T {
+        let start = header.startIndex + offset
+        var value: T = 0
+        for i in 0..<(T.bitWidth / 8) {
+            value |= T(truncatingIfNeeded: header[start + i]) << (8 * i)
+        }
+        return value
     }
 
-    static func store<T: FixedWidthInteger>(_ value: T, in buffer: UnsafeMutablePointer<UInt8>, at offset: Int) {
-        withUnsafeBytes(of: value.littleEndian) { bytes in
-            UnsafeMutableRawPointer(buffer + offset).copyMemory(from: bytes.baseAddress!, byteCount: bytes.count)
+    static func store<T: FixedWidthInteger>(_ value: T, in header: inout [UInt8], at offset: Int) {
+        for i in 0..<(T.bitWidth / 8) {
+            header[offset + i] = UInt8(truncatingIfNeeded: value >> (8 * i))
         }
     }
 
@@ -35,18 +42,14 @@ public struct OggPacket: Equatable, Sendable {
         return crc
     }
 
-    public static func checksum(header: UnsafeBufferPointer<UInt8>, body: UnsafeBufferPointer<UInt8>) -> UInt32 {
+    static func checksum(header: ArraySlice<UInt8>, body: ArraySlice<UInt8>) -> UInt32 {
         var crc: UInt32 = 0
-        for i in header.indices {
-            let byte: UInt8 = (22..<26).contains(i) ? 0 : header[i]
+        for (offset, value) in header.enumerated() {
+            let byte: UInt8 = (22..<26).contains(offset) ? 0 : value
             crc = (crc << 8) ^ table[Int(UInt8(truncatingIfNeeded: crc >> 24) ^ byte)]
         }
         for byte in body { crc = (crc << 8) ^ table[Int(UInt8(truncatingIfNeeded: crc >> 24) ^ byte)] }
         return crc
-    }
-
-    public static func packets(_ header: UnsafePointer<UInt8>) -> Int {
-        (0..<Int(header[26])).reduce(0) { $0 + (header[27 + $1] < 255 ? 1 : 0) }
     }
 }
 
@@ -58,15 +61,15 @@ public struct OggPage: Equatable, Sendable {
     public var isContinued: Bool { header[5] & 1 != 0 }
     public var isBeginning: Bool { header[5] & 2 != 0 }
     public var isEnd: Bool { header[5] & 4 != 0 }
-    public var granulePosition: Int64 { PageFields.integer(Int64.self, header, at: 6) }
-    public var serialNumber: UInt32 { PageFields.integer(UInt32.self, header, at: 14) }
-    public var sequenceNumber: UInt32 { PageFields.integer(UInt32.self, header, at: 18) }
-    public var checksum: UInt32 { PageFields.integer(UInt32.self, header, at: 22) }
-    public var packetCount: Int { PageFields.packets(header) }
+    public var granulePosition: Int64 { PageFields.integer(Int64.self, header[...], at: 6) }
+    public var serialNumber: UInt32 { PageFields.integer(UInt32.self, header[...], at: 14) }
+    public var sequenceNumber: UInt32 { PageFields.integer(UInt32.self, header[...], at: 18) }
+    public var checksum: UInt32 { PageFields.integer(UInt32.self, header[...], at: 22) }
+    public var packetCount: Int { header.dropFirst(27).reduce(0) { $0 + ($1 < 255 ? 1 : 0) } }
 
     /// Checks the capture pattern, segment table and body length. CRC policy belongs to the synchronizer.
     public init?(header: [UInt8], body: [UInt8]) {
-        guard header.count >= 27, header.starts(with: [79, 103, 103, 83]),
+        guard header.count >= 27, header.starts(with: PageFields.capturePattern),
               header.count == 27 + Int(header[26]),
               header.dropFirst(27).reduce(0, { $0 + Int($1) }) == body.count else { return nil }
         self.init(validHeader: header, body: body)

@@ -1,4 +1,3 @@
-@_spi(Native) import Ogg
 import OggC
 
 public typealias ReadPage = UnsafePointer<ogg_page>

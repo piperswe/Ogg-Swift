@@ -26,4 +26,6 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Check Swift memory safety
+        run: swift build --target Ogg -Xswiftc -strict-memory-safety -Xswiftc -warnings-as-errors
       - run: Tests/Integration/simulators.sh

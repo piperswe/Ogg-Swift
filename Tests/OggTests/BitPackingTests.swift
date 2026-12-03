@@ -114,4 +114,47 @@ final class BitPackingTests: XCTestCase {
             XCTAssertEqual(writer.bytes, [])
         }
     }
+
+    func testInvalidWriterRequiresReset() {
+        for order in OggBitOrder.allCases {
+            let writer = OggBitWriter(order: order)
+            XCTAssertTrue(writer.write(0xA5, bits: 8))
+            let snapshot = writer.bytes
+            XCTAssertFalse(writer.write(0, bits: 33))
+            XCTAssertFalse(writer.isValid)
+            XCTAssertEqual(writer.bitCount, 0)
+            XCTAssertEqual(writer.byteCount, 0)
+            XCTAssertFalse(writer.write(0, bits: 0))
+            XCTAssertFalse(writer.write(0xFF, bits: 8))
+            XCTAssertFalse(writer.copy([0xFF], bits: 8))
+            writer.align()
+            XCTAssertFalse(writer.truncate(to: 0))
+            XCTAssertEqual(writer.bytes, [])
+            writer.reset()
+            XCTAssertTrue(writer.write(0x5A, bits: 8))
+            XCTAssertEqual(writer.bytes, [0x5A])
+            XCTAssertEqual(snapshot, [0xA5])
+        }
+    }
+
+    func testReaderFailureAndReset() {
+        for order in OggBitOrder.allCases {
+            var reader = OggBitReader([0xFF], order: order)
+            XCTAssertTrue(reader.advance(bits: 4))
+            XCTAssertNil(reader.look(bits: 5))
+            XCTAssertEqual(reader.bitCount, 4)
+            XCTAssertEqual(reader.look(bits: 4), 0xF)
+            XCTAssertNil(reader.read(bits: 5))
+            XCTAssertEqual(reader.bitCount, 9)
+            XCTAssertEqual(reader.byteCount, 2)
+            XCTAssertFalse(reader.advance(bits: 0))
+            XCTAssertNil(reader.look(bits: 0))
+            reader.reset()
+            XCTAssertFalse(reader.advance(bits: Int.max))
+            XCTAssertEqual(reader.bitCount, 9)
+            reader.reset()
+            XCTAssertEqual(reader.read(bits: 8), 0xFF)
+            XCTAssertEqual(reader.read(bits: 0), 0)
+        }
+    }
 }

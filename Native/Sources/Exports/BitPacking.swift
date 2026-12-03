@@ -1,5 +1,5 @@
 // C entry points for both libogg bit orders.
-@_spi(Native) import Ogg
+import Ogg
 import OggC
 
 public typealias Pack = UnsafeMutablePointer<oggpack_buffer>

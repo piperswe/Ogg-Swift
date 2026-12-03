@@ -1,4 +1,3 @@
-@_spi(Native) import Ogg
 import OggC
 #if canImport(Darwin)
 import Darwin
