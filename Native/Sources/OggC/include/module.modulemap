@@ -1,0 +1,4 @@
+module OggC {
+    header "ogg/ogg.h"
+    export *
+}
