@@ -16,6 +16,19 @@ public final class OggBitWriter {
         }
     }
 
+    private struct WordPairBytes: RandomAccessCollection {
+        let first: UInt64
+        let second: UInt64
+        var startIndex: Int { 0 }
+        var endIndex: Int { 16 }
+
+        subscript(index: Int) -> UInt8 {
+            precondition(index >= 0 && index < 16)
+            let word = index < 8 ? first : second
+            return UInt8(truncatingIfNeeded: word >> ((index & 7) * 8))
+        }
+    }
+
     public let order: OggBitOrder
     // Storage holds complete words and may also hold the last snapshot's tail.
     // The pending word has the stream's bit order and is padded with zeros.
@@ -87,6 +100,45 @@ public final class OggBitWriter {
         return true
     }
 
+    private static func loadLittleEndianWord(_ bytes: [UInt8], at start: Int) -> UInt64 {
+        let low = UInt64(bytes[start])
+            | UInt64(bytes[start &+ 1]) << 8
+            | UInt64(bytes[start &+ 2]) << 16
+            | UInt64(bytes[start &+ 3]) << 24
+        let high = UInt64(bytes[start &+ 4])
+            | UInt64(bytes[start &+ 5]) << 8
+            | UInt64(bytes[start &+ 6]) << 16
+            | UInt64(bytes[start &+ 7]) << 24
+        return low | high << 32
+    }
+
+    private static func appendUnalignedWords(_ input: [UInt8], count: Int, bit: Int,
+                                             order: OggBitOrder, pending: UInt64,
+                                             to output: inout [UInt8]) -> UInt64 {
+        var carry = pending
+        var offset = 0
+        let remainingBits = 64 - bit
+        while offset < count {
+            let first = loadLittleEndianWord(input, at: offset)
+            let second = loadLittleEndianWord(input, at: offset &+ 8)
+            if order == .leastSignificantFirst {
+                let low = carry | (first << bit)
+                let high = (first >> remainingBits) | (second << bit)
+                output.append(contentsOf: WordPairBytes(first: low, second: high))
+                carry = second >> remainingBits
+            } else {
+                let a = first.byteSwapped
+                let b = second.byteSwapped
+                let low = carry | (a >> bit)
+                let high = (a << remainingBits) | (b >> bit)
+                output.append(contentsOf: WordPairBytes(first: low.byteSwapped, second: high.byteSwapped))
+                carry = b << remainingBits
+            }
+            offset &+= 16
+        }
+        return carry
+    }
+
     @discardableResult public func copy(_ bytes: [UInt8], bits: Int) -> Bool {
         guard valid, bits >= 0,
               bits / 8 + (bits & 7 == 0 ? 0 : 1) <= bytes.count else { return false }
@@ -108,6 +160,17 @@ public final class OggBitWriter {
                 storage.append(contentsOf: bytes[leading..<consumed])
                 writtenBits += completeBytes * 8
             }
+        } else if whole >= 16 {
+            consumed = whole / 16 * 16
+            let fullBytes = writtenBits / 64 * 8
+            // A snapshot may have materialized the current partial word.
+            if storage.count > fullBytes {
+                storage.removeLast(storage.count - fullBytes)
+            }
+            if fullBytes == 0 { storage.reserveCapacity(consumed) }
+            pending = Self.appendUnalignedWords(bytes, count: consumed, bit: writtenBits & 63,
+                                                order: order, pending: pending, to: &storage)
+            writtenBits += consumed * 8
         }
         for byte in bytes[consumed..<whole] { writeBits(UInt32(byte), width: 8) }
         let tail = bits & 7

@@ -24,6 +24,31 @@ enum PageFields {
             && bytes[start + 2] == 0x67 && bytes[start + 3] == 0x53
     }
 
+    @inline(__always)
+    static func bodyLength(_ bytes: [UInt8], segments: Range<Int>) -> Int {
+        if segments.count >= 64 {
+            return sumLongSegmentTable(bytes, segments: segments)
+        }
+        return bytes[segments].reduce(0) { $0 + Int($1) }
+    }
+
+    private static func sumLongSegmentTable(_ bytes: [UInt8], segments: Range<Int>) -> Int {
+        // At most 255 lacing values of 255 bytes fit in the UInt16 sum.
+        var totals = SIMD8<UInt16>(repeating: 0)
+        var index = segments.lowerBound
+        let end = segments.upperBound
+        while index <= end - 8 {
+            totals &+= SIMD8(
+                UInt16(bytes[index]), UInt16(bytes[index &+ 1]),
+                UInt16(bytes[index &+ 2]), UInt16(bytes[index &+ 3]),
+                UInt16(bytes[index &+ 4]), UInt16(bytes[index &+ 5]),
+                UInt16(bytes[index &+ 6]), UInt16(bytes[index &+ 7])
+            )
+            index &+= 8
+        }
+        return Int(totals.wrappedSum()) + bytes[index..<end].reduce(0) { $0 + Int($1) }
+    }
+
     static func integer<T: FixedWidthInteger>(_ type: T.Type, _ header: ArraySlice<UInt8>, at offset: Int) -> T {
         let start = header.startIndex + offset
         var value: T = 0
@@ -136,7 +161,7 @@ public struct OggPage: Equatable, Sendable {
     public init?(header: [UInt8], body: [UInt8]) {
         guard header.count >= 27, PageFields.hasCapturePattern(header, at: 0),
               header.count == 27 + Int(header[26]),
-              header.dropFirst(27).reduce(0, { $0 + Int($1) }) == body.count else { return nil }
+              PageFields.bodyLength(header, segments: 27..<header.count) == body.count else { return nil }
         self.init(validHeader: header, body: body)
     }
 
