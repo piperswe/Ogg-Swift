@@ -73,6 +73,9 @@ struct StreamStorage {
     mutating func emit(force: Bool, fill: Int) -> OggPage? {
         let limit = min(255, laces.count - laceOffset)
         guard limit > 0 else { return nil }
+        if !force && hasEmittedPage && !isEnd && limit < 255 && body.count - bodyOffset <= fill {
+            return nil
+        }
         var segments = 0, length = 0, completed = 0
         var position: Int64 = hasEmittedPage ? -1 : 0
         var flush = force || !hasEmittedPage || isEnd
@@ -108,12 +111,13 @@ struct StreamStorage {
         header[26] = UInt8(segments)
         for i in 0..<segments { header[27 + i] = laces[laceOffset + i].size }
 
-        let payload = body[bodyOffset..<(bodyOffset + length)]
-        let checksum = PageFields.checksum(header: header[...], body: payload)
+        let range = bodyOffset..<(bodyOffset + length)
+        let checksum = PageFields.checksum(header: header, headerRange: header.indices, body: body, bodyRange: range)
         PageFields.store(checksum, in: &header, at: 22)
+        let payload = Array(body[range])
         laceOffset += segments
         bodyOffset += length
-        return OggPage(validHeader: header, body: Array(payload))
+        return OggPage(validHeader: header, body: payload)
     }
 
     mutating func ingest(_ page: OggPage) -> Bool {

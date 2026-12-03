@@ -26,9 +26,21 @@ public final class OggSync {
         bodyBytes = 0
     }
 
+    @discardableResult public func append(_ bytes: [UInt8]) -> Bool {
+        guard !bytes.isEmpty else { return true }
+        guard prepareToAppend(count: bytes.count) else { return false }
+        data.append(contentsOf: bytes)
+        return true
+    }
+
     @discardableResult public func append<C: Collection>(_ bytes: C) -> Bool where C.Element == UInt8 {
-        if bytes.isEmpty { return true }
-        let count = bytes.count
+        guard !bytes.isEmpty else { return true }
+        guard prepareToAppend(count: bytes.count) else { return false }
+        data.append(contentsOf: bytes)
+        return true
+    }
+
+    private func prepareToAppend(count: Int) -> Bool {
         let pending = data.count - readOffset
         // Preserve libogg's signed 32-bit buffer size and its growth allowance.
         if count > bufferLimit - pending {
@@ -44,7 +56,6 @@ public final class OggSync {
             data.removeFirst(readOffset)
             readOffset = 0
         }
-        data.append(contentsOf: bytes)
         return true
     }
 
@@ -57,10 +68,11 @@ public final class OggSync {
     }
 
     public func seekPage() -> OggPageSeekResult {
+        let data = data
         let available = data.count - readOffset
         guard available >= 27 else { return .needMoreData }
         if headerBytes == 0 {
-            guard data[readOffset...].starts(with: PageFields.capturePattern) else { return skip() }
+            guard PageFields.hasCapturePattern(data, at: readOffset) else { return skip() }
             let length = 27 + Int(data[readOffset + 26])
             guard available >= length else { return .needMoreData }
             headerBytes = length
@@ -74,7 +86,8 @@ public final class OggSync {
         let header = data[readOffset..<bodyStart]
         let body = data[bodyStart..<end]
         if verifyChecksum {
-            let crc = PageFields.checksum(header: header, body: body)
+            let crc = PageFields.checksum(header: data, headerRange: readOffset..<bodyStart,
+                                          body: data, bodyRange: bodyStart..<end)
             guard PageFields.integer(UInt32.self, header, at: 22) == crc else { return skip() }
         }
         readOffset = end
