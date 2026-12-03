@@ -22,7 +22,11 @@ for mode in default unchecked; do
         traits+=(--traits DisableCRC)
         defines+=(-DDISABLE_CRC)
     fi
-    CC=clang "$src/configure" --disable-dependency-tracking --disable-shared "${configure[@]}" > configure.log
+    CC=clang "$src/configure" --disable-dependency-tracking --disable-shared "${configure[@]}" > configure.log || {
+        result=$?
+        cat configure.log config.log >&2
+        exit "$result"
+    }
     flags=(-I"$src/include" -I"$PWD/include" -I"$PWD" -DHAVE_CONFIG_H -O2)
     for suite in bitwise framing; do
         clang "${flags[@]}" -c "$src/src/$suite.c" -o "$suite.o"
