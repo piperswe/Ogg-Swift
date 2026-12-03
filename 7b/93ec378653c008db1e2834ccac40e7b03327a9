@@ -1,0 +1,83 @@
+Tests/Integration/simulators.sh
+  s_b827daedadde89::t_c547406b610689 1-3,5-6,8-9
+  s_b827daedadde89::t_4ad8045690f539 4,7
+Tests/OggTests/StreamingTests.swift
+  s_b827daedadde89::t_c547406b610689 1-85,112
+  s_b827daedadde89::t_f334e05ab72966 86-111
+Native/Sources/OggC/include/ogg/os_types.h
+  s_b827daedadde89::t_5cabf37857c251 1-158
+Native/Sources/Exports/Page.swift
+  s_b827daedadde89::t_3facc40d84da94 1-52
+LICENSE
+  s_b827daedadde89::t_5cabf37857c251 1-28
+Package.swift
+  s_b827daedadde89::t_5cabf37857c251 1-9
+Native/Sources/Exports/BitPacking.swift
+  s_b827daedadde89::t_1bf3e08aac3df2 1-72,74-228
+  s_b827daedadde89::t_f334e05ab72966 73
+Native/Package.swift
+  s_b827daedadde89::t_5cabf37857c251 1-14
+Native/Sources/OggC/include/ogg/config_types.h
+  s_b827daedadde89::t_5cabf37857c251 1-26
+Tests/Integration/downstream.sh
+  s_b827daedadde89::t_20dbed51759119 1-28
+README.md
+  s_b827daedadde89::t_20dbed51759119 1-64
+  s_b827daedadde89::t_f334e05ab72966 65
+Sources/Ogg/Page.swift
+  s_b827daedadde89::t_8ed0f061dc48da 1-79
+.github/workflows/ci.yml
+  s_b827daedadde89::t_20dbed51759119 1-25
+Native/Sources/OggC/include/module.modulemap
+  s_b827daedadde89::t_5cabf37857c251 1-4
+Native/Sources/Exports/Stream.swift
+  s_b827daedadde89::t_d510aea2803864 1-176
+Sources/Ogg/BitPacking.swift
+  s_b827daedadde89::t_0cc49ac82b66d9 1-50,53-119,123-127,130-206
+  s_b827daedadde89::t_f334e05ab72966 51-52,120-122,128-129
+Native/Sources/Exports/Sync.swift
+  s_b827daedadde89::t_07015a63e4cf52 1-84
+Sources/Ogg/Stream.swift
+  s_b827daedadde89::t_7e0ab2a5a89cdf 1-84
+Tests/Integration/parity.sh
+  s_b827daedadde89::t_7e0ab2a5a89cdf 25-32,47-48,61
+  s_b827daedadde89::t_02159b48cceced 3,34
+  s_b827daedadde89::t_4ad8045690f539 1-2,4-24,33,35-46,49-60,62-65
+Tests/Integration/consumer.c
+  s_b827daedadde89::t_4ad8045690f539 1-140
+Tests/OggTests/FramingVectors.swift
+  s_b827daedadde89::t_738faa4622a176 1-226
+.gitignore
+  s_b827daedadde89::t_5cabf37857c251 1-3
+Native/Sources/OggC/headers.c
+  s_b827daedadde89::t_5cabf37857c251 1
+Tests/OggTests/BitVectors.swift
+  s_b827daedadde89::t_738faa4622a176 1-84
+Tests/OggTests/FramingTests.swift
+  s_b827daedadde89::t_4afd842eb06e90 1-148
+Native/Sources/OggC/include/ogg/ogg.h
+  s_b827daedadde89::t_5cabf37857c251 1-209
+Tests/OggTests/BitPackingTests.swift
+  s_b827daedadde89::t_4afd842eb06e90 1-117
+Sources/Ogg/Sync.swift
+  s_b827daedadde89::t_7e0ab2a5a89cdf 114-120
+  s_b827daedadde89::t_8ed0f061dc48da 1-113,121-141
+Sources/Ogg/StreamStorage.swift
+  s_b827daedadde89::t_c83a426736315e 1-252
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b93ec378653c008db1e2834ccac40e7b03327a9",
+  "prompts": {},
+  "sessions": {
+    "s_b827daedadde89": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23989-e28a-7263-bda5-ef719fa71fe5",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
